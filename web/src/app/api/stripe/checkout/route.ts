@@ -22,12 +22,13 @@ export async function POST(req: NextRequest) {
   if (!stripeSecret) return NextResponse.json({ error: "Missing STRIPE_SECRET_KEY" }, { status: 500 });
   const stripe = new Stripe(stripeSecret, { apiVersion: "2024-06-20" });
 
-  const baseUrl = process.env.NEXTAUTH_URL || '';
-  if (!baseUrl) {
-    return NextResponse.json({ error: "Missing NEXTAUTH_URL for redirect URLs" }, { status: 500 });
+  // 允许从请求体覆写 success/cancel URL；否则使用环境变量回退
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || '';
+  const success = successUrl || (baseUrl ? `${baseUrl}/makeup_analysis?checkout=success` : undefined);
+  const cancel = cancelUrl || (baseUrl ? `${baseUrl}/?checkout=cancel` : undefined);
+  if (!success || !cancel) {
+    return NextResponse.json({ error: "Missing redirect URLs. Provide successUrl/cancelUrl or set NEXTAUTH_URL." }, { status: 400 });
   }
-  const success = successUrl || `${baseUrl}/makeup_analysis?checkout=success`;
-  const cancel = cancelUrl || `${baseUrl}/?checkout=cancel`;
 
   const dbUserId = (session.user as unknown as { db_user_id?: string | null })?.db_user_id || "";
 

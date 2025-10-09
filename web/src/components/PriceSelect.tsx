@@ -4,8 +4,10 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { CheckIcon, SparklesIcon, StarIcon } from "lucide-react";
+import { useSession, signIn } from "next-auth/react";
 
 export function PriceSelect() {
+  const { status } = useSession();
   const plans = [
     {
       name: "One-time",
@@ -121,6 +123,11 @@ export function PriceSelect() {
                   : 'hover:shadow-md'
               }`}
               onClick={async () => {
+                if (status !== 'authenticated') {
+                  // 未登录则先触发登录，登录后回到分析页
+                  signIn('google', { callbackUrl: '/makeup_analysis' });
+                  return;
+                }
                 // 这里替换为你在 Stripe 中创建的价格 ID
                 const PRICE_ONE_TIME = process.env.NEXT_PUBLIC_STRIPE_PRICE_ONE_TIME || '';
                 const PRICE_MONTH = process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTH || '';
@@ -151,6 +158,11 @@ export function PriceSelect() {
                   headers: { 'Content-Type':'application/json' },
                   body: JSON.stringify({ mode, priceId, subscriptionsType, successUrl: `${location.origin}/makeup_analysis?checkout=success`, cancelUrl: `${location.origin}/?checkout=cancel` })
                 });
+                if (r.status === 401) {
+                  // 会话失效/未登录，触发登录
+                  signIn('google', { callbackUrl: '/makeup_analysis' });
+                  return;
+                }
                 const data = await r.json();
                 if (data?.url) window.location.href = data.url;
               }}
