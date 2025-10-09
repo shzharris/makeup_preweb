@@ -125,7 +125,7 @@ export function PriceSelect() {
               onClick={async () => {
                 if (status !== 'authenticated') {
                   // 未登录则先触发登录，登录后回到分析页
-                  signIn('google', { callbackUrl: '/makeup_analysis' });
+                  signIn('google', { callbackUrl: '/' });
                   return;
                 }
                 // 这里替换为你在 Stripe 中创建的价格 ID
@@ -160,7 +160,7 @@ export function PriceSelect() {
                 });
                 if (r.status === 401) {
                   // 会话失效/未登录，触发登录
-                  signIn('google', { callbackUrl: '/makeup_analysis' });
+                  signIn('google', { callbackUrl: '/' });
                   return;
                 }
                 const data = await r.json();
